@@ -2,6 +2,25 @@
 
 Exact `uint8` 5-NN in C and Thumb-2, plus a 784 → 64 → 10 `int8` neural network trained on all 60,000 MNIST training images. The repository includes source code, the five tested UF2 builds, and raw per-image timings and predictions.
 
+## 128-image comparison across boards
+
+Every row uses the first 128 images of the official MNIST test split. Times are median batch inference times and exclude data loading and model fitting. The Pi 5 and Pi Zero 2 W rows use the fastest recorded 128-image assembly configuration on one pinned core.
+
+| Board | Model | Training images | Cores | Inference time (s) | Accuracy |
+|---|---|---:|---:|---:|---:|
+| Pi 5 | NEON `uint8` kNN, prepared norms | 60,000 | 1 | 0.0298 | 126/128 (98.44%) |
+| Pi Zero 2 W | NEON `uint8` kNN, prepared norms | 60,000 | 1 | 2.0060 | 126/128 (98.44%) |
+| Pico 2 | `int8` neural network | 60,000 | 1 | 0.4251 | 127/128 (99.22%) |
+| Pico 2 | `int8` neural network | 60,000 | 2 | 0.2263 | 127/128 (99.22%) |
+| Pico 2 | Thumb-2 `uint8` kNN, SRAM | 500 | 1 | 0.6862 | 107/128 (83.59%) |
+| Pico 2 | Thumb-2 `uint8` kNN, SRAM | 500 | 2 | 0.3729 | 107/128 (83.59%) |
+| Pico 2 | Thumb-2 `uint8` kNN, flash | 4,000 | 1 | 10.9645 | 114/128 (89.06%) |
+| Pico 2 | Thumb-2 `uint8` kNN, flash | 4,000 | 2 | 16.5171 | 114/128 (89.06%) |
+
+For kNN, the training count is the number of stored images searched at inference. For the Pico 2 neural network, it is the number of images used to learn its weights on the Mac.
+
+[Pi 5 benchmark report](https://github.com/tunguz/pi-5-mnist-knn/blob/93c72c0d64c18bd720f8b24360501bb92144b5c1/reports/gemini-neon4.md) · [Pi Zero 2 W raw timings](https://github.com/tunguz/pi-zero2-mnist-knn/blob/832bbfc04e047a159572215ed01f673f1b35c812/reports/data/zero2-assembly-refresh/assembly-inference.json) · [Pico 2 kNN results](experiments/pico2-mnist-knn-multicore/results.json) · [Pico 2 network results](experiments/pico2-mnist-int8-multicore/results.json)
+
 ## Thumb-2 kNN on one and two cores
 
 Median batch wall time over three runs of the same 128 held-out MNIST images at 150 MHz. A speedup below 1× means the two-core run took longer.
