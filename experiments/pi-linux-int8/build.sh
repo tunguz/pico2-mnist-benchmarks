@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-  printf '%s\n' "Usage: $0 OUTPUT_BINARY" >&2
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  printf '%s\n' "Usage: $0 OUTPUT_BINARY [BENCHMARK_SOURCE]" >&2
   exit 2
 fi
 source_dir=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +15,7 @@ case "$(uname -m)" in
 esac
 
 flags=(-std=c11 -O3 -Wall -Wextra -Werror -pthread "${arch[@]}" -I"$model" -I"$model/model")
-sources=("$source_dir/benchmark.c" "$source_dir/nn_dot_neon.c" "$model/mnist_int8.c")
+sources=("${2:-"$source_dir/benchmark.c"}" "$source_dir/nn_dot_neon.c" "$model/mnist_int8.c")
 if [[ -n ${KNN5_LIBC_HEADERS:-} ]]; then
   # Use extracted libc6-dev files when the AArch64 host lacks development headers.
   include="$KNN5_LIBC_HEADERS/usr/include"
