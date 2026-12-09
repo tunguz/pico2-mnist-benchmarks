@@ -1,0 +1,22 @@
+PyTorch 2.11.0, Mac CPU, 60,000 training images
+Epoch 01  loss 0.51809  correct 52123/60000
+Epoch 02  loss 0.24070  correct 55909/60000
+Epoch 03  loss 0.18827  correct 56777/60000
+Epoch 04  loss 0.15487  correct 57345/60000
+Epoch 05  loss 0.13128  correct 57719/60000
+Epoch 06  loss 0.11427  correct 58020/60000
+Epoch 07  loss 0.10077  correct 58267/60000
+Epoch 08  loss 0.08935  correct 58453/60000
+Epoch 09  loss 0.08109  correct 58614/60000
+Epoch 10  loss 0.07264  correct 58783/60000
+Epoch 11  loss 0.06675  correct 58850/60000
+Epoch 12  loss 0.05718  correct 59040/60000
+Epoch 13  loss 0.05463  correct 59083/60000
+Epoch 14  loss 0.05162  correct 59110/60000
+Epoch 15  loss 0.04930  correct 59172/60000
+Epoch 16  loss 0.04709  correct 59219/60000
+Epoch 17  loss 0.04299  correct 59306/60000
+Epoch 18  loss 0.04179  correct 59344/60000
+Epoch 19  loss 0.04073  correct 59358/60000
+Epoch 20  loss 0.03967  correct 59371/60000
+Host int8: 127/128 Pico subset, 9757/10000 full test; 51112 model bytes

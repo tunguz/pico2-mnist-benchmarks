@@ -1,0 +1,51 @@
+# MNIST inference on Raspberry Pi Pico 2
+
+Exact `uint8` 5-NN in C and Thumb-2, plus a 784 → 64 → 10 `int8` neural network trained on all 60,000 MNIST training images. The repository includes source code, the five tested UF2 builds, and raw per-image timings and predictions.
+
+## Thumb-2 kNN on one and two cores
+
+Median batch wall time over three runs of the same 128 held-out MNIST images at 150 MHz. A speedup below 1× means the two-core run took longer.
+
+| Training images | Training storage | One core | Two cores | Two-core speedup | Accuracy in both modes |
+|---:|---|---:|---:|---:|---:|
+| 500 | Flash | 2.0391 s | 2.9577 s | 0.69× | 107/128 (83.59%) |
+| 500 | SRAM | 0.6862 s | 0.3729 s | 1.84× | 107/128 (83.59%) |
+| 4,000 | Flash | 10.9645 s | 16.5171 s | 0.66× | 114/128 (89.06%) |
+
+Two cores helped with the SRAM training set. Both flash-backed kNN cases took longer with two cores. Every one- and two-core prediction agreed with the independent NumPy reference.
+
+[kNN multicore report](experiments/pico2-mnist-knn-multicore/README.md) · [Raw kNN results](experiments/pico2-mnist-knn-multicore/results.json)
+
+## Int8 network on one and two cores vs. fastest Thumb-2 kNN
+
+Median batch wall time over seven runs on the same board and the same 128 images. The network's 49.9 KiB of weights and biases stayed in flash. The fastest kNN setup used 500 training images in SRAM and two cores. The firmware reran that baseline alongside the network.
+
+| Model | Training images | Cores | Time for 128 images | Images/s | Accuracy |
+|---|---:|---:|---:|---:|---:|
+| Int8 neural network | 60,000 | 1 | 0.4251 s | 301.1 | 127/128 (99.22%) |
+| Int8 neural network | 60,000 | 2 | 0.2263 s | 565.7 | 127/128 (99.22%) |
+| Thumb-2 kNN in SRAM | 500 | 2 | 0.3730 s | 343.2 | 107/128 (83.59%) |
+
+The two-core network ran **1.88× faster** than the one-core network and **1.65× faster** than the two-core SRAM kNN. The network’s predicted labels matched across core counts. All 1,280 integer class scores from the Pico matched the Mac reference exactly.
+
+[Network multicore report](experiments/pico2-mnist-int8-multicore/README.md) · [Raw network results](experiments/pico2-mnist-int8-multicore/results.json)
+
+## Source, firmware, and results
+
+| Experiment | Source and method | Tested firmware | Raw results |
+|---|---|---|---|
+| C kNN baseline | [Project](experiments/pico2-mnist-knn/README.md) | [UF2](experiments/pico2-mnist-knn/pico2_mnist_knn.uf2) | [JSON](experiments/pico2-mnist-knn/results.json) |
+| C vs. Thumb-2 kNN | [Project](experiments/pico2-mnist-knn-thumb2/README.md) | [UF2](experiments/pico2-mnist-knn-thumb2/pico2_mnist_knn_thumb2.uf2) | [JSON](experiments/pico2-mnist-knn-thumb2/results.json) |
+| Thumb-2 kNN worker scaling | [Project](experiments/pico2-mnist-knn-multicore/README.md) | [UF2](experiments/pico2-mnist-knn-multicore/pico2_mnist_knn_multicore.uf2) | [JSON](experiments/pico2-mnist-knn-multicore/results.json) |
+| Int8 network training and one-core comparison | [Project](experiments/pico2-mnist-int8-network/README.md) | [UF2](experiments/pico2-mnist-int8-network/pico2_mnist_int8_network.uf2) | [JSON](experiments/pico2-mnist-int8-network/results.json) |
+| Int8 network worker scaling and fastest kNN comparison | [Project](experiments/pico2-mnist-int8-multicore/README.md) | [UF2](experiments/pico2-mnist-int8-multicore/pico2_mnist_int8_multicore.uf2) | [JSON](experiments/pico2-mnist-int8-multicore/results.json) |
+
+The individual reports include the timing setup and build commands. Raw results include per-query timings, predictions, and where measured, executing core IDs and network class scores.
+
+## Run on a Pico 2
+
+To use a tested build, hold BOOTSEL while connecting the Pico 2, then copy the chosen UF2 onto the `RP2350` volume. After it reboots, use the experiment’s `capture_benchmark.py` to run the benchmark over USB serial. [UF2 SHA-256 checksums](firmware.sha256)
+
+To build from source, use the Pico SDK 2.3.0 with TinyUSB, Arm GNU Toolchain 14.2.Rel1, CMake, and the Keras MNIST archive. The project READMEs document the required Python packages. The neural network training script and the exported weights are in the [one-core network project](experiments/pico2-mnist-int8-network). [Keras MNIST dataset](https://keras.io/api/datasets/mnist/)
+
+The embedded MNIST images are attributed to Yann LeCun and Corinna Cortes under CC BY-SA 3.0. [Data and firmware notices](notices/README.md)
