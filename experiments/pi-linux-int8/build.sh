@@ -15,7 +15,14 @@ case "$(uname -m)" in
 esac
 
 flags=(-std=c11 -O3 -Wall -Wextra -Werror -pthread "${arch[@]}" -I"$model" -I"$model/model")
-sources=("${2:-"$source_dir/benchmark.c"}" "$source_dir/nn_dot_neon.c" "$model/mnist_int8.c")
+benchmark_source="${2:-"$source_dir/benchmark.c"}"
+if [[ ${MNIST_INT8_FAST:-0} == 1 ]]; then
+  fast="$source_dir/../fast-mnist-int8"
+  flags+=(-DMNIST_INT8_FAST)
+  sources=("$benchmark_source" "$fast/neon_dense.c" "$fast/mnist_int8_fast.c")
+else
+  sources=("$benchmark_source" "$source_dir/nn_dot_neon.c" "$model/mnist_int8.c")
+fi
 if [[ -n ${KNN5_LIBC_HEADERS:-} ]]; then
   # Use extracted libc6-dev files when the AArch64 host lacks development headers.
   include="$KNN5_LIBC_HEADERS/usr/include"

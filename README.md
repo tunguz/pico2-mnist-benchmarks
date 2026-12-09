@@ -1,6 +1,6 @@
 # MNIST inference on Raspberry Pi Pico 2
 
-Exact `uint8` 5-NN in C and Thumb-2, plus a 784 → 64 → 10 `int8` neural network trained on all 60,000 MNIST training images. The repository includes source code, the six tested UF2 builds, and raw per-image timings and predictions.
+Exact `uint8` 5-NN in C and Thumb-2, plus a 784 → 64 → 10 `int8` neural network trained on all 60,000 MNIST training images. The repository includes source code, seven tested UF2 builds, and raw per-image timings and predictions.
 
 ## 128-image comparison across boards
 
@@ -27,17 +27,27 @@ For kNN, the training count is the number of stored images searched at inference
 
 ## Full 10,000-image int8 comparison
 
-Median inference time over three full passes with the same exported int8 model and the same 10,000 test images. Times sum the 79 timed batches per pass. The values in parentheses show speedup over one core on the same board. File loading, USB transfers to the Pico 2, and verification are outside the timer.
+Median inference time with the optimized NEON and Thumb-2 kernels. All three boards used the same exported model weights and the same 10,000 test images. Each of the three timed passes sums 79 batches. Parentheses show the speedup over one core on the same board.
 
 | Board | Training images | One core (s) | Two cores (s) | Three cores (s) | Four cores (s) | Accuracy |
 |---|---:|---:|---:|---:|---:|---:|
-| Pi 5 | 60,000 | 0.0450 | 0.0234 (1.92×) | 0.0161 (2.80×) | 0.0126 (3.58×) | 9,757/10,000 (97.57%) |
-| Pi Zero 2 W | 60,000 | 0.5641 | 0.2865 (1.97×) | 0.1919 (2.94×) | 0.1683 (3.35×) | 9,757/10,000 (97.57%) |
-| Pico 2 | 60,000 | 33.0913 | 17.5731 (1.88×) | — | — | 9,757/10,000 (97.57%) |
+| Pi 5 | 60,000 | 0.0127 | 0.0073 (1.73×) | 0.0052 (2.44×) | 0.0042 (3.05×) | 9,757/10,000 (97.57%) |
+| Pi Zero 2 W | 60,000 | 0.2668 | 0.1368 (1.95×) | 0.0930 (2.87×) | 0.0706 (3.78×) | 9,757/10,000 (97.57%) |
+| Pico 2 | 60,000 | 4.2834 | 2.4589 (1.74×) | — | — | 9,757/10,000 (97.57%) |
 
-All three boards produced identical labels and integer class scores for every test image at every measured core count.
+### Before and after kernel optimization
 
-[Benchmark method and firmware](experiments/full-mnist-int8/README.md) · Pi 5 raw results [1–2 cores](experiments/full-mnist-int8/results/pi5.json) and [3–4 cores](experiments/full-mnist-int8/results/pi5-cores-3-4.json) · Pi Zero 2 W raw results [1–2 cores](experiments/full-mnist-int8/results/pi-zero2-w.json) and [3–4 cores](experiments/full-mnist-int8/results/pi-zero2-w-cores-3-4.json) · [Pico 2 raw results](experiments/full-mnist-int8/results/pico2.json)
+Each cell shows original → packed time in seconds with speedup at the same core count. Each Linux Pi ran the original and packed kernels in the same session. The Pico 2 baseline comes from the earlier run with the same model, clock, and protocol.
+
+| Board | One core | Two cores | Three cores | Four cores |
+|---|---:|---:|---:|---:|
+| Pi 5 | 0.0449 → 0.0127 (3.55×) | 0.0234 → 0.0073 (3.20×) | 0.0160 → 0.0052 (3.08×) | 0.0122 → 0.0042 (2.93×) |
+| Pi Zero 2 W | 0.5274 → 0.2668 (1.98×) | 0.2669 → 0.1368 (1.95×) | 0.1805 → 0.0930 (1.94×) | 0.1360 → 0.0706 (1.93×) |
+| Pico 2 | 33.0913 → 4.2834 (7.73×) | 17.5731 → 2.4589 (7.15×) | — | — |
+
+All kernels matched the NumPy reference for all 10,000 predicted labels and 100,000 integer class scores per pass. Weight packing, file loading, USB transfers, and verification were outside the timer.
+
+[Optimized source, firmware, and benchmark method](experiments/fast-mnist-int8/README.md) · [Raw timings](experiments/fast-mnist-int8/results) · [Original Pico 2 run](experiments/full-mnist-int8/results/pico2.json)
 
 ## Thumb-2 kNN on one and two cores
 
@@ -77,12 +87,13 @@ The two-core network ran **1.88× faster** than the one-core network and **1.65�
 | Int8 network training and one-core comparison | [Project](experiments/pico2-mnist-int8-network/README.md) | [UF2](experiments/pico2-mnist-int8-network/pico2_mnist_int8_network.uf2) | [JSON](experiments/pico2-mnist-int8-network/results.json) |
 | Int8 network worker scaling and fastest kNN comparison | [Project](experiments/pico2-mnist-int8-multicore/README.md) | [UF2](experiments/pico2-mnist-int8-multicore/pico2_mnist_int8_multicore.uf2) | [JSON](experiments/pico2-mnist-int8-multicore/results.json) |
 | Full 10,000-image int8 comparison across all three boards | [Project](experiments/full-mnist-int8/README.md) | [UF2](experiments/full-mnist-int8/pico2_full_mnist_int8.uf2) | [JSON](experiments/full-mnist-int8/results) |
+| Packed int8 NEON and Thumb-2 inference | [Project](experiments/fast-mnist-int8/README.md) | [UF2](experiments/fast-mnist-int8/pico2_fast_mnist_int8.uf2) | [JSON](experiments/fast-mnist-int8/results) |
 
 The individual reports include the timing setup and build commands. Raw results include per-query timings, predictions, and where measured, executing core IDs and network class scores.
 
 ## Run on a Pico 2
 
-To use a tested build, hold BOOTSEL while connecting the Pico 2, then copy the chosen UF2 onto the `RP2350` volume. After it reboots, use the experiment’s `capture_benchmark.py` to run the benchmark over USB serial. [UF2 SHA-256 checksums](firmware.sha256)
+To use a tested build, hold BOOTSEL while connecting the Pico 2, then copy the chosen UF2 onto the `RP2350` volume. After it reboots, use the capture command in the experiment’s README to run the benchmark over USB serial. [UF2 SHA-256 checksums](firmware.sha256)
 
 To build from source, use the Pico SDK 2.3.0 with TinyUSB, Arm GNU Toolchain 14.2.Rel1, CMake, and the Keras MNIST archive. The project READMEs document the required Python packages. The neural network training script and the exported weights are in the [one-core network project](experiments/pico2-mnist-int8-network). [Keras MNIST dataset](https://keras.io/api/datasets/mnist/)
 

@@ -52,7 +52,8 @@ def main():
                 raise ValueError(f"Unknown benchmark record: {kind}")
 
     assert settings == {"test_images": 128, "warmups": 128, "cpu_order": [2, 3]}
-    assert kernel in {"NEON SDOT", "NEON widening multiply"}
+    assert kernel in {"NEON SDOT", "NEON widening multiply",
+                      "NEON four-neuron SDOT", "NEON four-neuron widening multiply"}
     if "model_header_sha256" in environment:
         assert environment["model_header_sha256"] == hashlib.sha256((MODEL / "nn_model.h").read_bytes()).hexdigest()
     if "test_pixels_sha256" in environment:

@@ -63,6 +63,9 @@ static void send_output(const batch_output *output)
 
 static void benchmark(void)
 {
+#ifdef MNIST_INT8_FAST
+    puts("ENV,kernel,Thumb-2 four-neuron SMLAD with SRAM weights and kernel");
+#endif
     printf("START,%" PRIu32 ",%u,%u,%u\n", clock_get_hz(clk_sys), test_images, batch_images, repeats);
     stdio_flush();
 
@@ -97,6 +100,9 @@ static void benchmark(void)
 
 int main(void)
 {
+#ifdef MNIST_INT8_FAST
+    mnist_nn_prepare();
+#endif
     stdio_init_all();
     crc_table(crc);
     sem_init(&work_ready, 0, 1);
