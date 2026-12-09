@@ -10,6 +10,10 @@
 
 #include "mnist_int8.h"
 
+#ifdef MNIST_INT8_FAST
+void mnist_nn_prepare(void);
+#endif
+
 enum {
     images = 128, pixels = 784, warmups = 128, repeats = 21, first_cpu = 2, second_cpu = 3,
 };
@@ -135,10 +139,17 @@ int main(int argc, char **argv)
             fgetc(input) == EOF && !ferror(input), "Expected exactly 128 uncompressed 784-byte images");
     require(fclose(input) == 0, "Could not close test images");
 
+#ifdef MNIST_INT8_FAST
+    mnist_nn_prepare();
+#endif
     pin_cpu(first_cpu);
     uint8_t expected[images];
     predict(expected, 0, 1);
-#if defined(__ARM_FEATURE_DOTPROD)
+#if defined(MNIST_INT8_FAST) && defined(__ARM_FEATURE_DOTPROD)
+    puts("KERNEL,NEON four-neuron SDOT");
+#elif defined(MNIST_INT8_FAST)
+    puts("KERNEL,NEON four-neuron widening multiply");
+#elif defined(__ARM_FEATURE_DOTPROD)
     puts("KERNEL,NEON SDOT");
 #else
     puts("KERNEL,NEON widening multiply");

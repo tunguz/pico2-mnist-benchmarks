@@ -152,6 +152,9 @@ int main(int argc, char **argv)
     check(fclose(input) == 0, "Could not close the test images");
     crc_table(crc);
 
+#ifdef MNIST_INT8_FAST
+    mnist_nn_prepare();
+#endif
     pin_cpu(cpu_order[0]);
     for (unsigned i = 0; i < 2; ++i) {
         start_workers(&pools[i]);
@@ -159,7 +162,11 @@ int main(int argc, char **argv)
             time_batch(&pools[i], queries, batch_images);
         }
     }
-#if defined(__ARM_FEATURE_DOTPROD)
+#if defined(MNIST_INT8_FAST) && defined(__ARM_FEATURE_DOTPROD)
+    puts("ENV,kernel,NEON four-neuron SDOT");
+#elif defined(MNIST_INT8_FAST)
+    puts("ENV,kernel,NEON four-neuron widening multiply");
+#elif defined(__ARM_FEATURE_DOTPROD)
     puts("ENV,kernel,NEON SDOT");
 #else
     puts("ENV,kernel,NEON widening multiply");

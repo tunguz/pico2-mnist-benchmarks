@@ -5,6 +5,10 @@
 
 #include "mnist_int8.h"
 
+#ifdef MNIST_INT8_FAST
+void mnist_nn_prepare(void);
+#endif
+
 enum { test_images = 10000, batch_images = 128, image_bytes = 784, repeats = 3 };
 
 typedef struct {

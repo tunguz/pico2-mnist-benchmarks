@@ -92,7 +92,7 @@ def collect(stream, serial_device, assets, output):
         assert int(clock) == 150_000_000
         environment["clock_hz"] = int(clock)
         environment["board"] = "Raspberry Pi Pico 2"
-        environment["kernel"] = "Thumb-2 SMLAD"
+        environment.setdefault("kernel", "Thumb-2 SMLAD")
 
     counts = tuple(map(int, environment.get("core_counts", "1 2").split()))
     assert len(counts) == 2 and 1 <= counts[0] < counts[1] <= 4
