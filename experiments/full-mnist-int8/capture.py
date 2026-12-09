@@ -94,7 +94,9 @@ def collect(stream, serial_device, assets, output):
         environment["board"] = "Raspberry Pi Pico 2"
         environment["kernel"] = "Thumb-2 SMLAD"
 
-    cases = {str(cores): {"runs": []} for cores in (1, 2)}
+    counts = tuple(map(int, environment.get("core_counts", "1 2").split()))
+    assert len(counts) == 2 and 1 <= counts[0] < counts[1] <= 4
+    cases = {str(cores): {"runs": []} for cores in counts}
     for trial in range(REPEATS):
         batch_times = [[], []]
         for first in range(0, IMAGES, BATCH):
@@ -108,23 +110,24 @@ def collect(stream, serial_device, assets, output):
             fields = line.split(",")
             if fields[0] == "ERROR":
                 raise RuntimeError(line)
-            tag, number, index, length, crc, one, two = fields
+            tag, number, index, length, crc, *timings = fields
             assert tag == "CHUNK" and tuple(map(int, (number, index, length))) == (trial, first, rows)
             assert int(crc, 16) == crc32(pixels)
-            for j, elapsed in enumerate((one, two)):
+            assert len(timings) == len(counts)
+            for j, elapsed in enumerate(timings):
                 assert int(elapsed) > 0
                 batch_times[j].append(int(elapsed))
                 actual = read_exact(stream, rows)
                 actual_scores = read_exact(stream, rows * CLASSES * 4)
-                assert actual == predictions[first:end], (trial, j + 1, first, "labels")
-                assert actual_scores == scores[first * CLASSES * 4:end * CLASSES * 4], (trial, j + 1, first, "scores")
+                assert actual == predictions[first:end], (trial, counts[j], first, "labels")
+                assert actual_scores == scores[first * CLASSES * 4:end * CLASSES * 4], (trial, counts[j], first, "scores")
             if end == IMAGES or end % 2048 == 0:
                 print(f"{environment.get('board', 'Benchmark')} pass {trial + 1}/{REPEATS}: "
-                      f"{end:,}/{IMAGES:,} images verified on one and two cores", flush=True)
+                      f"{end:,}/{IMAGES:,} images verified on {counts[0]} and {counts[1]} cores", flush=True)
 
         for j, values in enumerate(batch_times):
-            cases[str(j + 1)]["runs"].append({"batch_ns": values, "total_ns": sum(values)})
-        print("Pass timings", *(f"{j + 1} core(s) {sum(values) / 1e9:.6f} s"
+            cases[str(counts[j])]["runs"].append({"batch_ns": values, "total_ns": sum(values)})
+        print("Pass timings", *(f"{counts[j]} core(s) {sum(values) / 1e9:.6f} s"
                                for j, values in enumerate(batch_times)), flush=True)
 
     assert stream.readline().strip() == b"DONE"

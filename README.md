@@ -27,17 +27,17 @@ For kNN, the training count is the number of stored images searched at inference
 
 ## Full 10,000-image int8 comparison
 
-Median inference time over three full passes with the same exported int8 model and the same 10,000 test images. Times sum the 79 timed batches per pass. File loading, USB transfers to the Pico 2, and verification are outside the timer.
+Median inference time over three full passes with the same exported int8 model and the same 10,000 test images. Times sum the 79 timed batches per pass. The values in parentheses show speedup over one core on the same board. File loading, USB transfers to the Pico 2, and verification are outside the timer.
 
-| Board | Training images | One core (s) | Two cores (s) | Two-core speedup | Accuracy |
-|---|---:|---:|---:|---:|---:|
-| Pi 5 | 60,000 | 0.0450 | 0.0234 | 1.92× | 9,757/10,000 (97.57%) |
-| Pi Zero 2 W | 60,000 | 0.5641 | 0.2865 | 1.97× | 9,757/10,000 (97.57%) |
-| Pico 2 | 60,000 | 33.0913 | 17.5731 | 1.88× | 9,757/10,000 (97.57%) |
+| Board | Training images | One core (s) | Two cores (s) | Three cores (s) | Four cores (s) | Accuracy |
+|---|---:|---:|---:|---:|---:|---:|
+| Pi 5 | 60,000 | 0.0450 | 0.0234 (1.92×) | 0.0161 (2.80×) | 0.0126 (3.58×) | 9,757/10,000 (97.57%) |
+| Pi Zero 2 W | 60,000 | 0.5641 | 0.2865 (1.97×) | 0.1919 (2.94×) | 0.1683 (3.35×) | 9,757/10,000 (97.57%) |
+| Pico 2 | 60,000 | 33.0913 | 17.5731 (1.88×) | — | — | 9,757/10,000 (97.57%) |
 
-All three boards produced identical labels and identical integer class scores for every test image in every one- and two-core pass.
+All three boards produced identical labels and integer class scores for every test image at every measured core count.
 
-[Benchmark method and firmware](experiments/full-mnist-int8/README.md) · [Pi 5 raw results](experiments/full-mnist-int8/results/pi5.json) · [Pi Zero 2 W raw results](experiments/full-mnist-int8/results/pi-zero2-w.json) · [Pico 2 raw results](experiments/full-mnist-int8/results/pico2.json)
+[Benchmark method and firmware](experiments/full-mnist-int8/README.md) · Pi 5 raw results [1–2 cores](experiments/full-mnist-int8/results/pi5.json) and [3–4 cores](experiments/full-mnist-int8/results/pi5-cores-3-4.json) · Pi Zero 2 W raw results [1–2 cores](experiments/full-mnist-int8/results/pi-zero2-w.json) and [3–4 cores](experiments/full-mnist-int8/results/pi-zero2-w-cores-3-4.json) · [Pico 2 raw results](experiments/full-mnist-int8/results/pico2.json)
 
 ## Thumb-2 kNN on one and two cores
 
